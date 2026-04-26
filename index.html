@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3MA114 Management Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --border: #e2ddd6;
+    --text: #1a1814;
+    --muted: #706b62;
+    --accent: #2d5a27;
+    --accent-light: #e8f3e7;
+    --danger: #8b2020;
+    --danger-light: #fdf0f0;
+    --warning: #7a5c00;
+    --warning-light: #fffbeb;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .app { max-width: 740px; margin: 0 auto; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 2.5rem; }
+  .header h1 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; font-weight: 400; letter-spacing: -0.02em; }
+  .header p { color: var(--muted); margin-top: 0.4rem; font-size: 0.95rem; }
+
+  /* Filters */
+  .filters {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 2rem;
+  }
+  .filter-btn {
+    padding: 8px 18px; border: 1.5px solid var(--border); border-radius: 100px;
+    background: var(--surface); color: var(--muted); font-family: inherit; font-size: 0.88rem;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* Progress bar */
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-info { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 100px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 100px; transition: width 0.3s ease; }
+
+  /* Question card */
+  .question-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 2rem; margin-bottom: 1.5rem;
+  }
+  .question-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 1rem; display: flex; gap: 8px; align-items: center; }
+  .q-tag { background: var(--bg); border: 1px solid var(--border); padding: 3px 10px; border-radius: 100px; font-size: 0.78rem; }
+  .question-text { font-size: 1.05rem; line-height: 1.65; font-weight: 500; margin-bottom: 1.5rem; }
+
+  /* Answer options */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    cursor: pointer; transition: all 0.15s; background: var(--surface);
+    text-align: left; font-family: inherit; font-size: 0.95rem; color: var(--text);
+    line-height: 1.5;
+  }
+  .option:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-light); }
+  .option .letter {
+    min-width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 600; color: var(--muted); flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .option.correct { background: var(--accent-light); border-color: var(--accent); }
+  .option.correct .letter { background: var(--accent); border-color: var(--accent); color: white; }
+  .option.wrong { background: var(--danger-light); border-color: var(--danger); }
+  .option.wrong .letter { background: var(--danger); border-color: var(--danger); color: white; }
+  .option.show-correct { background: var(--accent-light); border-color: var(--accent); opacity: 0.7; }
+  .option.show-correct .letter { background: var(--accent); border-color: var(--accent); color: white; }
+  .option:disabled { cursor: default; }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 1.25rem; padding: 12px 16px; border-radius: var(--radius-sm);
+    font-size: 0.92rem; font-weight: 500; display: none;
+  }
+  .feedback.correct { background: var(--accent-light); color: var(--accent); display: block; }
+  .feedback.wrong { background: var(--danger-light); color: var(--danger); display: block; }
+
+  /* Nav buttons */
+  .nav { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 1rem; }
+  .btn {
+    padding: 10px 22px; border-radius: var(--radius-sm); font-family: inherit;
+    font-size: 0.92rem; font-weight: 500; cursor: pointer; border: 1.5px solid;
+    transition: all 0.15s;
+  }
+  .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn-skip { background: none; border-color: var(--border); color: var(--muted); font-size: 0.85rem; padding: 8px 16px; }
+
+  /* Score screen */
+  .score-screen { text-align: center; padding: 2rem 0; display: none; }
+  .score-circle {
+    width: 140px; height: 140px; border-radius: 50%;
+    border: 6px solid var(--accent); margin: 0 auto 1.5rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .score-pct { font-family: 'DM Serif Display', serif; font-size: 2.4rem; line-height: 1; color: var(--accent); }
+  .score-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .score-screen h2 { font-family: 'DM Serif Display', serif; font-size: 1.6rem; font-weight: 400; margin-bottom: 0.5rem; }
+  .score-screen p { color: var(--muted); margin-bottom: 2rem; }
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 2rem; }
+  .score-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; }
+  .score-card .val { font-size: 1.5rem; font-weight: 600; }
+  .score-card .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .score-card.good .val { color: var(--accent); }
+  .score-card.bad .val { color: var(--danger); }
+
+  .shuffle-info { font-size: 0.8rem; color: var(--muted); text-align: center; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>3MA114 Management</h1>
+    <p>Interaktivní zkušební test · 225 otázek</p>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-set="all" onclick="setFilter('all')">Vše (225)</button>
+    <button class="filter-btn" data-set="1" onclick="setFilter('1')">Test 1 (200)</button>
+    <button class="filter-btn" data-set="2" onclick="setFilter('2')">Test 2 (25)</button>
+  </div>
+
+  <div class="filters" style="margin-top:-8px; margin-bottom:1.5rem;">
+    <button class="filter-btn order-btn active" data-order="shuffle" onclick="setOrder('shuffle')">🔀 Náhodně</button>
+    <button class="filter-btn order-btn" data-order="sequential" onclick="setOrder('sequential')">🔢 Podle pořadí</button>
+  </div>
+
+  <div id="resume-banner" style="display:none; background:var(--accent-light); border:1px solid var(--accent); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:1.2rem; display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <span style="font-size:0.9rem; color:var(--accent);">💾 Nalezen uložený postup – chceš pokračovat?</span>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" style="padding:7px 16px;font-size:0.85rem;" onclick="resumeSession()">Pokračovat</button>
+      <button class="btn btn-outline" style="padding:7px 16px;font-size:0.85rem;" onclick="clearAndStart()">Začít znovu</button>
+    </div>
+  </div>
+
+  <div id="quiz-area">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="q-counter">Otázka 1 / 225</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="score-running">Skóre: 0 / 0</span>
+          <button onclick="confirmReset()" title="Restartovat test" style="background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;cursor:pointer;font-size:0.8rem;color:var(--muted);line-height:1.4;" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">↺ Reset</button>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="question-card" id="q-card">
+      <div class="question-meta">
+        <span class="q-tag" id="q-set-label">Test 1</span>
+        <span id="q-num-label">č. 1</span>
+      </div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-outline" id="btn-prev" onclick="goTo(currentIdx - 1)">← Zpět</button>
+      <button class="btn btn-skip btn-outline" onclick="skip()">Přeskočit</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQ()">Další →</button>
+    </div>
+    <div class="shuffle-info" id="order-info">🔀 Otázky jsou zamíchány náhodně</div>
+  </div>
+
+  <div class="score-screen" id="score-screen">
+    <div class="score-circle">
+      <div class="score-pct" id="s-pct">0%</div>
+      <div class="score-sub">úspěšnost</div>
+    </div>
+    <h2 id="s-title">Výsledek testu</h2>
+    <p id="s-msg"></p>
+    <div class="score-grid">
+      <div class="score-card good"><div class="val" id="s-correct">0</div><div class="lbl">Správně</div></div>
+      <div class="score-card bad"><div class="val" id="s-wrong">0</div><div class="lbl">Špatně</div></div>
+      <div class="score-card"><div class="val" id="s-skip">0</div><div class="lbl">Přeskočeno</div></div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="restart(false)">Zkusit znovu</button>
+      <button class="btn btn-outline" onclick="restart(true)">Jen špatné odpovědi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAW = [
+  // ====== TEST 1 ======
+  {set:1,q:"Pokud je vedoucí obchodního oddělení svým nadřízeným určen jako odpovědná osoba za výkonnost oddělení, na kom je tento vedoucí oddělení závislý, aby byl tento výkon splnitelný?",opts:["správní rada","vedení firmy","zákazníci","zaměstnanci obchodního oddělení"],ans:3},
+  {set:1,q:"Když manažer knihkupectví zjišťuje denní prodeje v oddělení časopisů a porovnává je s denními prodejními cíly, je používána řídíci funkce ____________ .",opts:["plánování","nastavení agendy","kontroly","delegování"],ans:2},
+  {set:1,q:"Proces budování a udržování dobrých pracovních vztahů s těmi, kteří by jednoho dne mohli manažerovi pomoci při realizaci jeho pracovních agend, se nazývá ____________.",opts:["řízení","networking","emoční inteligence","podnikání"],ans:1},
+  {set:1,q:"Efektivním manažerem je někdo, kdo pomáhá druhým dosáhnout vysoké úrovně ____________ a ____________.",opts:["platu; spokojenosti","výkonu; spokojenosti","výkonu; platu","platu; kvalitního pracovního života"],ans:1},
+  {set:1,q:"____________ je aktivním dohledem vrcholového řízení v takových oblastech jako je firemní strategie a podávání finančních zpráv.",opts:["Analýza hodnotového řetězce","Produktivita","Externí zajišťování zdrojů","Správa a řízení společnosti"],ans:3},
+  {set:1,q:"Když manažer odmítá povýšit kvalifikovanou pracovnici jen proto, že se mu nelíbí, že je Romka, je to příklad ____________.",opts:["diskriminace","diverzity","využívání selského rozumu","ekonomie volných agentů (free agent economy)"],ans:0},
+  {set:1,q:"Společnost nakupuje látky v jedné zemi, návrhy vytváří v jiné zemi, oblečení šije také v jiné zemi a výsledný produkt prodává v dalších zemích. Tato společnost se aktivně zapojuje do praxe ____________.",opts:["migrace pracovních míst","globální účinnosti výkonu","vytváření globálních hodnot","využívání globálních zdrojů"],ans:3},
+  {set:1,q:"Rovnice intelektuálního kapitálu uvádí: intelektuální kapitál = ____________ X Závazek.",opts:["Rozmanitost","Důvěra","Kompetence","Komunikace"],ans:2},
+  {set:1,q:"Jestliže se dnes manažerská praxe odklání od systému příkazů a kontrol, tak k čemu směřuje?",opts:["koučování a facilitaci","story-tellingu a prodeji","využívání push-pull strategie","přístup cukru a biče"],ans:0},
+  {set:1,q:"V rámci „obrácené pyramidy“, jako způsobu nahlížení společnosti, je manažerova role popsána jako poskytnutí ____________ tak, aby se pracovníci mohli přímo věnovat ____________.",opts:["směru; vrcholovému řízení","vedení; cílům společnosti","podpory, zákazníkům","agendy; vytváření kontaktů"],ans:2},
+  {set:1,q:"Když vedoucí týmu vysvětlí týmu požadované pracovní cíle a lhůty, plní řídící funkci ____________.",opts:["plánování","delegování","kontroly","dozoru"],ans:0},
+  {set:1,q:"Výzkumy Mintzberga a dalších dospěly k závěru, že většina manažerů ____________.",opts:["pracuje většinou poklidným tempem","má pro plánování vymezené soukromé časové bloky","neustále žije pod tlakem výkonu odpovědnosti","má výhodu kratších pracovních týdnů, které využívá při networkingu"],ans:2},
+  {set:1,q:"Emocionální inteligence nám pomáhá efektivně řídit sebe a naše vztahy. Někdo, kdo má vysokou emoční inteligenci, bude mít schopnost ____________, schopnost přemýšlet ještě před tím než jedná a ovládnout potenciální rušivé emoce a činy.",opts:["stanovit agendy","ukázat motivaci","sebeovládání","jednat jako vůdce"],ans:2},
+  {set:1,q:"Která z následujících odpovědností je nejvíce spojena s prací generálního ředitele (CEO) nebo generálního ředitele velké společnosti?",opts:["propojení organizace s vnějším prostředím","přezkoumávání ročních mzdových výdajů zaměstnanců","sledování krátkodobého plnění cílů pracovních skupin","vedení rozhovorů při přijímání nových zaměstnanců"],ans:0},
+  {set:1,q:"Manažerský konzultant, který manažerům radí, aby pečlivě sledovali práci, školili pracovníky, aby byli efektivní, a propojovali plat s výkonem práce využívá nápady z ____________.",opts:["vědeckého managementu","kontingenčního myšlení","prací Henriho Fayola","Theorie Y"],ans:0},
+  {set:1,q:"Hawthornské studie se staly důležitými v dějinách managementu, protože zvýšily povědomí o vlivu ____________ na produktivitu.",opts:["organizačních struktur","lidských faktorů","podmínek fyzické práce","platu a odměn"],ans:1},
+  {set:1,q:"Kdyby Douglas McGregor slyšel učitelku, že si stěžuje, že její žáci jsou líní a nezodpovědní, řekl by, že tyto doměnky ____________.",opts:["narušují ideály vědeckého managementu","se příliš zaměřují na potřeby","vytváří negativní sebenaplňující se proroctví","ukazují na kontingenční myšlení"],ans:2},
+  {set:1,q:"Jestliže manažer přiřadí Petra do oddělení vztahů se zákazníky, protože má silné sociální potřeby a Janu každý den velice chválí, protože má silné potřeby ega, tak předvádí ____________.",opts:["systémové myšlení","Theorii X","kontingenční myšlení","administrativní principy"],ans:2},
+  {set:1,q:"Která z následujících vlastností je jednou z charakteristik Weberovy byrokracie?",opts:["málo pravidel a postupů","neosobnost","povýšení na základě výsad, nikoli zásluh","nejednoznačná hierarchie pravomocí"],ans:1},
+  {set:1,q:"Která zásada uvádí, že osoba by měla v organizaci přijímat příkazy pouze od jednoho šéfa?",opts:["skalární","kontingenční","Hawthornská","jednotnosti velení"],ans:3},
+  {set:1,q:"Jedním ze závěrů Hawthornské studie bylo, že ____________.",opts:["studie pohybu by mohly zlepšit výkonnost","skupiny mohou někdy omezit produktivitu svých členů","lidé dobře reagují na peněžní odměny","orgány dohledu by se měly vyhnout úzkým vztahům se svými podřízenými"],ans:1},
+  {set:1,q:"Pokud by si organizace vedla špatně, co by s největší pravděpodobností poradil Henri Fayol jako způsob, jak věci zlepšit?",opts:["naučit manažery lépe plánovat, organizovat, vést a kontrolovat","poskytovat pracovníkům lepší technologie pro usnadnění jejich práce","povyšovat pouze ty nejschopnější manažery","najít způsob, jak zlepšit celkové řízení kvality (total quality management)"],ans:0},
+  {set:1,q:"Pokud má zaměstnanec rodinu, splácí auto a je aktivní v místní neziskové organizaci, jak by mohl Argyris vysvětlit její špatný pracovní výkon?",opts:["V práci s ním není zacházeno jako s dospělou osobou","Manažeři používají předpoklady teorie Y","Organizační subsystémy jsou neefektivní","Nemá správné pracovní dovednosti"],ans:0},
+  {set:1,q:"____________ management předpokládá, že lidé jsou komplexní, s široce měnícími se potřebami.",opts:["Klasický","Neoklasický","Behaviorální","Moderní"],ans:3},
+  {set:1,q:"Konflikt mezi zralou dospělou osobností a rigidní organizací byl hlavním zájmem ____________.",opts:["Argyrise","Folletta","Gantta","Fullera"],ans:0},
+  {set:1,q:"Nejvyšší úroveň v Maslowově hyerarchii je/jsou ____________.",opts:["bezpečí","úcta","seberealizace","fyziologické potřeby"],ans:2},
+  {set:1,q:"Když se manažeři rozhodují na základě tvrdých faktů, říká se tomu ____________.",opts:["neustálé zlepšování","management založený na důkazech","Teorie Y","Taylorismus"],ans:1},
+  {set:1,q:"Majitel firmy rozhodne o snížení pracovní síly o 10%, aby snížil náklady a mohl zachovat pracovní místa zbylým 90% zaměstnanců. Rozhodnutí by mohlo být odůvodněno jako etické pomocí _________ přístupu k morálnímu uvažování.",opts:["utilitaristického","individualistického","spravedlivého","morálního"],ans:0},
+  {set:1,q:"Pokud manažer nedokáže u všech pracovníků prosadit politiku sankcí za pozdní příchody do práce - to znamená, že umožní některým zvýhodněným zaměstnancům dorazit pozdě bez trestu - by mohlo být považováno za porušení _________.",opts:["morálního absolutismu","osobních hodnot","procesní spravedlnosti","kulturního relativismu"],ans:2},
+  {set:1,q:"Podle výzkumů zabývajících se etikou na pracovišti je/jsou pro zaměstnance při jejich práci _____________častým zdrojem tlaků, která vytvářejí etická dilemata.",opts:["klesající firemní kultura","dlouhá pracovní doba","nízký plat","požadavky nadřízených"],ans:3},
+  {set:1,q:"Zaměstnanec, který v organizaci odhalí etické přestupky, se obvykle nazývá _________.",opts:["whistleblower","zastánce etiky","ombudsman","zainteresovaná osoba (stakeholder)"],ans:0},
+  {set:1,q:"Dva zaměstnanci mluví na pracovišti o etice. Jan říká, že etická výchova a etické kodexy jsou bezcenné; Katka říká, že jsou jedinými způsoby, jak zajistit etické chování všech zaměstnanců. Kdo má pravdu a proč?",opts:["Jan - nikdo se doopravdy nezajímá o etiku v práci.","Katka – pouze daná organizace může ovlivnit etické chování.","Ani Jan, ani Katka - školení a kodexy mohou podpořit, ale nikdy nemohou zaručit, etické chování.","Ani Jan, ani Katka – pouze reálná hrozba trestu přiměje ostatní jednat eticky."],ans:2},
+  {set:1,q:"Který etický postoj byl kritizován jako zdroj „etického imperialismu“?",opts:["individualismus","absolutismus","utilitarismus","relativismus"],ans:1},
+  {set:1,q:"Pokud manažer stráví spoustu času vysvětlováním podřízenému, proč nebyl povýšen a upřímně naslouchá jeho obavám, je to příklad pokusu jednat eticky podle _________ spravedlnosti.",opts:["utilitární","komutativní","interakční","univerzální"],ans:2},
+  {set:1,q:"V Kohlbergově výzvě _________ úroveň morálního vývoje znamená, že od jedince lze očekávat, že bude jednat v souladu s vrstevníky, plnit povinnosti a dodržovat pravidla společenského chování.",opts:["postkonvenční","konvenční","předkonvenční","nekonvenční"],ans:1},
+  {set:1,q:"V souvislosti s vazbou mezi špatným řízením a etickým chováním výzkum ukazuje, že _________.",opts:["manažeři, kteří stanovili pro své podřízené nereálné cíle, mohou způsobit neetické chování","většina oznamovatelů (whistleblowers) chce zvýšit plat","pouze top manažeři skutečně slouží jako vzory etického chování","dobrý etický kodex urovná jakékoliv případné nedostatky v řízení"],ans:0},
+  {set:1,q:"Zástupce klasického pohledu na sociální odpovědnost podniků by s největší pravděpodobností souhlasil s kterým z následujících tvrzení?",opts:["Společenská odpovědnost zlepšuje veřejný obraz o podnikání.","Primární odpovědností podniků je maximalizovat zisky.","Zodpovědným jednáním se podniky vyhýbají vládní regulaci.","Podniky by si měly při podnikání vést dobře."],ans:1},
+  {set:1,q:"Takzvaná triple bottom line výkonnosti organizace by měla zahrnoval prvky finanční, sociální a _________.",opts:["filantropické","životního prostředí","právní","ekonomické"],ans:1},
+  {set:1,q:"Amorální manažer _________.",opts:["vždy jedná s přihlédnutím k etickým otázkám","vědomě se chová neeticky","využívá znalosti etiky pro své nemorální cíle","jedná neeticky, ale neúmyslně"],ans:3},
+  {set:1,q:"Manažer, který je reaktivní a tvrdě pracuje na tom, aby přišel na příčinu problémů, které nastaly je popisován jako _____________.",opts:["hledač problémů","řešitel problémů","racionální myslitel","strategický opportunista"],ans:1},
+  {set:1,q:"Problém je nesoulad mezi _____________ situací a požadovanou situací.",opts:["neočekávanou","rizikovou","momentální","nejistou"],ans:2},
+  {set:1,q:"Prvním krokem v procesu rozhodování je _____________.",opts:["vytvořit seznam alternativ","vyhodnotit náklady a přínosy každé alternativy","identifikovat a definovat problém","provést etickou kontrolu"],ans:2},
+  {set:1,q:"Náklady, přínosy, časové hledisko a _____________ patří mezi doporučená kritéria pro hodnocení možných postupů v rozhodovacím procesu.",opts:["etičnost","analýza minulých rozhodnutí","dostupnost","jednoduchost"],ans:0},
+  {set:1,q:"Pokud manažer rozhodne o zvýšení něčí roční mzdy pouze na základě výše současného platu daného zaměstnance, je zde riziko, že rozhodnutí bude zkreslené z důvodu _____________.",opts:["klamu přeživšího","léčky hráče","kotvení","strategického oportunismu"],ans:2},
+  {set:1,q:"Běžná chyba manažerů čelících krizovým situacím je _____________.",opts:["snažit se získat příliš mnoho informací, než odpoví","přílišné spoléhání na rozhodování ve skupině","izolovat se, aby se sami rozhodli","že zapomenou použít svůj předem připravený scénář"],ans:2},
+  {set:1,q:"Za jakých rozhodovacích okolností se manažer zabývá pravděpodobnostmi možných kroků a jejich důsledků?",opts:["za rizika","za jistoty","za nejistoty","za situace znalosti tvrdých faktů"],ans:0},
+  {set:1,q:"Manažer, který se rozhodne nepřijmout nového zaměstnance, který právě ukončil studium na místní soukromé univerzitě, protože poslední zaměstnanec, který vystudoval tuto univerzitu měla nízkou výkonnost, se stává obětí zkreslení/chyby _____________.",opts:["dostupnosti","přeživšího","kotvení","reprezentativnosti"],ans:3},
+  {set:1,q:"Která chyba při rozhodování je nejvíce spojena se starým výrazem: „Pokud neuspěješ, zkus to znovu“?",opts:["klam přeživšího","klam zvyšujícího se závazku","klam potvrzení (confirmation bias)","příliš pozdě na neúspěch (too late to fail)"],ans:1},
+  {set:1,q:"Osobní kreativita zahrnuje tvořivé dovednosti, odborné znalosti a _____________.",opts:["strategický oportunismus","podporu řízení","organizační kulturu","úkolovou motivaci"],ans:3},
+  {set:1,q:"Posledním krokem v rozhodovacím procesu je _____________.",opts:["zvolit preferovanou alternativu","vyhodnotit výsledky","najít a definovat problém","vytvářet alternativy"],ans:1},
+  {set:1,q:"Do zásad brainstormingu nepatří___________.",opts:["generování nápadů","evaluace nápadů","zapisování nápadů","rozvíjení nápadů"],ans:1},
+  {set:1,q:"Do zásad brainstormingu nepatří___________.",opts:["zákaz evaluace","generování zásad","zapisování nápadů","rozvíjení nápadů"],ans:1},
+  {set:1,q:"Do zásad brainstormingu nepatří___________.",opts:["generování nápadů","pochvala dobrých nápadů","zapisování nápadů","rozvíjení nápadů"],ans:1},
+  {set:1,q:"635 neobsahuje ___________.",opts:["5 minut","6 nápadů","6 lidí","3 nápady"],ans:1},
+  {set:1,q:"635 neobsahuje ___________.",opts:["5 minut","5 lidí","6 lidí","3 nápady"],ans:1},
+  {set:1,q:"635 neobsahuje ___________.",opts:["5 minut","6 minut","6 lidí","3 nápady"],ans:1},
+  {set:1,q:"Plánování je nejlépe popsáno jako proces _________ a_________.",opts:["rozvíjení budoucích předpokladů; jejich hodnocení","měření výsledků; podnikání nápravných opatření","měření minulých výkonů; cílení na budoucí výkon","stanovování cílů; rozhodování o tom, jak je dosáhnout"],ans:3},
+  {set:1,q:"Přínosy plánování by měly zahrnovat _________.",opts:["lepší zacílení","menší potřebu kontroly","přesnější prognózy","vyšší zisk"],ans:0},
+  {set:1,q:"Prvním krokem v procesu plánování je _________.",opts:["rozhodnout, jak se dostat k cíli","definovat své cíle","identifikovat možné budoucí scénáře","jednat rychle, abychom nepřišli o příležitosti"],ans:1},
+  {set:1,q:"_________ plánování identifikuje alternativní postupy k původnímu plánu, které budou spuštěny, pokud nastanou potíže s původním plánem.",opts:["Benchmarkové (srovnávací)","Participační","Kolektivní","Kontingenční"],ans:3},
+  {set:1,q:"Je-li manažer požádán, aby odůvodnil nový návrh rozpočtu vytvořený na základě předpokládaných činností a nikoliv jako úprava rozpočtu z minulého roku, představí _________.",opts:["sestavování rozpočtu s nulovým základem","strategické plánování","provozní plánování","kontingenční plánování"],ans:0},
+  {set:1,q:"Je-li manažer požádán, aby odůvodnil nový návrh rozpočtu vytvořený na základě předpokládaných činností a nikoliv jako úprava rozpočtu z minulého roku, jedná se o příklad _________.",opts:["sestavování rozpočtu s nulovým základem","strategické plánování","provozní plánování","kontingenční plánování"],ans:0},
+  {set:1,q:"Když manažeři v procesu plánování používají benchmarking, obvykle se pokoušejí _________.",opts:["stanovit flexibilní rozpočty","identifikovat osvědčené postupy používané jinými subjekty","najít nejpřesnější dostupné prognózy","používat pro plánování cílů odborníky"],ans:1},
+  {set:1,q:"V hierarchii cílů mají plány na nižších úrovních působit jako _________ pro realizaci plánů na vyšší úrovni.",opts:["prostředky","cíle","scénáře","referenční hodnoty"],ans:0},
+  {set:1,q:"Z pohledu time managementu, který manažer bude pravděpodobně nejlépe ovládat svůj čas? Ten kdo _________.",opts:["se pokouší nikdy neříct „ne“ na požadavky ostatních","nejprve pracuje na nejdůležitějších věcech","okamžitě reaguje na telefonáty a e-maily","má „dveře do kanceláře vždy otevřené“"],ans:1},
+  {set:1,q:"Z pohledu time managementu, který manažer bude pravděpodobně nejlépe ovládat svůj čas? Ten kdo _________.",opts:["nejprve pracuje na urgentních věcech","si vytyčí priority","nejprve pracuje na e-mailech, aby byl v obraze","nejprve pracuje s nejnovějšími informacemi"],ans:1},
+  {set:1,q:"Z pohledu managementu plánování času, který manažer bude pravděpodobně nejlépe ovládat svůj čas? Ten kdo _________.",opts:["se pokouší nikdy neříct „ne“ na požadavky ostatních","nejprve pracuje na nejdůležitějších věcech","okamžitě reaguje na telefonáty a e-maily","má „dveře do kanceláře vždy otevřené“"],ans:1},
+  {set:1,q:"Které z následujících charakteristik by při plánování měly mít cíle a úkoly?",opts:["Tak snadné, aby při jejich plnění nikdo nepohořel","Realistické, kterých je možno dosáhnout, i když stále náročné","Otevřené, bez jasného cíle","Bez stanoveného harmonogramu nebo termínů, ale s jasně stanoveným cílem"],ans:1},
+  {set:1,q:"Proces plánování není dokončen, dokud _________.",opts:["nebyly identifikovány budoucí podmínky pro splnění cílů","nebyly stanoveny pružné cíle","plány nejsou implementovány a výsledky vyhodnoceny","rozpočty vynakládají na plány prostředky"],ans:2},
+  {set:1,q:"Jakmile jsou stanoveny cíle a normy, jaký další krok v kontrolním procesu nastane?",opts:["Změřit výsledky","Podniknout nápravná opatření","Porovnat výsledky s cíli","Upravit normy tak, aby odpovídaly okolnostem"],ans:0},
+  {set:1,q:"Jakmile jsou stanoveny cíle a normy, jaký další krok v kontrolním procesu nastane?",opts:["Změřit výsledky","Podniknout nápravná opatření","Porovnat výsledky s cíli","Upravit normy tak, aby odpovídaly okolnostem"],ans:0},
+  {set:1,q:"Když se výrobce automobilů snaží pro výrobu nakupovat pouze ty nejkvalitnější součástky, je to příklad snahy o zajištění vysokého výkonu pomocí ____________ kontroly.",opts:["průběžné","statistické","inventární","předběžné"],ans:3},
+  {set:1,q:"Řízení pomocí výjimek znamená ____________.",opts:["řízení pouze v případě potřeby","zaměření pozornosti tam, kde je potřeba jednat nejvyšší","změna normy v průběhu činnosti","řízení jen v situacích, kdy se běžně řídit organizace nemá"],ans:1},
+  {set:1,q:"Program celkového řízení kvality je nejvíce spojován s ____________.",opts:["CQM","neustálým zlepšováním","návratností vlastního kapitálu","analýzou bodu zvratu"],ans:1},
+  {set:1,q:"Diagram ____________ graficky zobrazuje plánování úkolů potřebných k dokončení projektu.",opts:["výjimky (Exception diagram, ED)","Taylora (Taylorův diagram)","Gantta (Ganttův diagram)","následné akce (Diagram následné akce; NAD)"],ans:2},
+  {set:1,q:"Když je MBO (řízení podle cílů) prováděno správně, kdo vytváří hodnocení výkonů člena týmu?",opts:["člen týmu","vedoucí týmu","jak člen týmu, tak vedoucí týmu","vedoucí týmu, člen týmu a konzultant (může být interní i externí)"],ans:2},
+  {set:1,q:"Dobrý výkonnostní cíl je napsán tak, aby ____________.",opts:["měl flexibilní harmonogram","byl obecný a nebyl příliš konkrétní","ho nebylo možné dosáhnout – podporuje motivaci členů týmu","ho bylo možné snadno měřit"],ans:3},
+  {set:1,q:"Manažer neplní koncepci MBO (řízení podle cílů), pokud ____________.",opts:["podřízeným stanoví výkonnostní cíle","zůstává v kontaktu a snaží se podporovat podřízené v jejich práci","společně s podřízenými přezkoumává výsledky výkonnosti","vede písemný záznam o výkonnostních cílech podřízených"],ans:0},
+  {set:1,q:"Pokud si vrcholový management organizace stanoví cíl, že v následujících šesti měsících při najímání nových zaměstnanců o 15% zvýší počet žen a zástupců menšin, jedná se z pohledu kontroly o příklad ____________.",opts:["vstupního standardu","výstupního standardu","řízení založeného na výjimkách","souběžného standardu"],ans:0},
+  {set:1,q:"Když vedoucí pracovník pracující poblíž podřízeného v případě chyby opraví, jedná se o příklad ____________ kontroly.",opts:["následné","vnější","souběžné","předběžné"],ans:2},
+  {set:1,q:"V rámci metody CPM / PERT pojem „CPM“ znamená ____________.",opts:["metoda kritické cesty","management kontrolovaného plánování","mapa kontrolního plánu","aktuální plánovací matice"],ans:0},
+  {set:1,q:"Když jeden člen týmu radí jinému členovi týmu, že „jeho chování překračuje hranici slušného chování na pracovišti,“ vykonává formu ________ kontroly nad nevhodným chováním ostatních",opts:["klanové","tržní","interní","předběžné"],ans:0},
+  {set:1,q:"Kterou z otázek je nejlepší si pokládat, pokud zahajujeme proces strategického řízení?",opts:["\"Co je naše poslání?\"","\"Jak dobře si v současné době vedeme?\"","\"Jak se můžeme dostat tam, kde chceme být?\"","\"Proč si nevedeme lépe?\""],ans:0},
+  {set:1,q:"Schopnost firmy neustále překonávat svou konkurenci se nazývá____________.",opts:["vertikální integrace","konkurenční výhoda","strategický záměr","základní kompetence"],ans:1},
+  {set:1,q:"____________ v BCG matici by měl/a na trhu s nízkým růstem vysoký podíl na trhu",opts:["Pes","Dojná kráva","Otazník","Hvězda"],ans:1},
+  {set:1,q:"V Porterově modelu pěti sil, která z následujících podmínek je z pohledu atraktivity odvětví nejzajímavější?",opts:["mnoho konkurentů","mnoho substitutů","nízká vyjednávací síla dodavatelů","málo vstupních překážek"],ans:2},
+  {set:1,q:"Pokud by vrcholový management společnosti Google oznámil, že firma bude kupovat Federal Express, znamenalo by to růstovou strategii ____________.",opts:["diverzifikace","koncentrace","horizontální integrace","vertikální integrace"],ans:0},
+  {set:1,q:"Aliance, které spojují firmy v oblasti řízení dodavatelského řetězce, jsou příkladem toho, jak se podniky snaží používat strategie ____________.",opts:["B2C","růstu","spolupráce","koncentrace"],ans:2},
+  {set:1,q:"Když Coke a Pepsi utratí miliony za reklamy, které se snaží přesvědčit zákazníky, že jejich produkty jsou jedinečné, sledují strategii ____________.",opts:["obráceného benchmarkingu (reverse benchmarking)","koncentrace","diverzifikace","diferenciace"],ans:3},
+  {set:1,q:"____________ jsou speciální silné stránky, které organizace má nebo dělá výjimečně dobře a které jí pomáhají překonat konkurenty.",opts:["Klíčové kompetence","Strategie","Aliance","Provozní cíle"],ans:0},
+  {set:1,q:"Dvě otázky, které Porter pokládá, aby určil správnou konkurenční strategii pro podnik nebo produktovou řadu, jsou: 1 – Jaký je rozsah trhu? 2 –____________?",opts:["Jaký je podíl na trhu","Jaký je zdroj konkurenčních výhod","Jaké jsou klíčové kompetence","Jaká je atraktivita průmyslu"],ans:1},
+  {set:1,q:"Co je příkladem strategie spolupráce?",opts:["omezování","strategické spojenectví","konkurs","vertikální integrace"],ans:1},
+  {set:1,q:"Hlavním účelem organizování, jako řídící funkce, je ____________.",opts:["ujistit se, že výsledky se shodují s plány","zajistit osoby a zdroje, aby mohla být práce vykonána","vytvořit nadšení pro danou práci","propojit strategie s operačními plány"],ans:1},
+  {set:1,q:"Organizační schéma je nejužitečnější pro ____________.",opts:["mapování neformálních struktur","odstranění efektu funkčního sila","zobrazení stanovených vztahů podřízenosti","popis stínové organizace"],ans:2},
+  {set:1,q:"Fámy a odpor vůči změnám jsou potenciální nevýhody často spojené s ____________.",opts:["virtuálními organizacemi","neformálními strukturami","efektem funkčního sila","týmy s různými funkcemi"],ans:1},
+  {set:1,q:"Když organizační schéma ukazuje, že ředitelé pro marketing, finance, výrobu a nákup reportují generálnímu řediteli, management používá ____________ strukturu.",opts:["funkční","maticovou","síťovou","produktovou"],ans:0},
+  {set:1,q:"Systém reportování dvěma vedoucím je potenciálním zdrojem problémů a jedním z klíčových aspektů ____________ struktur.",opts:["funkčních","maticových","síťových","produktových"],ans:1},
+  {set:1,q:"Výrobní podnik s funkční strukturou nedávno získal dva další podniky s velmi odlišnými produktovými řadami. Generální ředitel zvažuje zavedení ____________ struktury, aby bylo možné se lépe zaměřit na jedinečné potřeby každé dané oblasti produktů.",opts:["virtuální","týmové","divizní","síťové"],ans:2},
+  {set:1,q:"Organizace, která používá ____________ strukturu by měla očekávat, že více problémů bude řešeno na nižších úrovních a že top manažeři budou mít více času na to, aby se zapojili do strategického uvažování.",opts:["virtuální","maticovou","funkční","produktovou"],ans:1},
+  {set:1,q:"Problémy efektu funkčních sil nastávají, když lidé v různých funkcích ____________.",opts:["mezi sebou nekomunikují","se snaží vzájemně si pomáhat se zákazníky","tráví příliš mnoho času koordinací rozhodnutí","se zaměřují spíše na produkty než na funkce"],ans:0},
+  {set:1,q:"Organizace, která zaměstnává na plný úvazek jen několik „klíčových“ nebo nezbytných zaměstnanců a outsourcují zbytek, vykazuje známky použití ____________ struktury.",opts:["funkční","divizní","síťové","týmové"],ans:2},
+  {set:1,q:"Která organizace by byla vhodná pro dynamické a měnící se vnější prostředí?",opts:["vertikální","centralizovaná","organická","mechanistická"],ans:2},
+  {set:1,q:"Pracovníci, kteří následují komprimovaný rozvrh pracovního týdne, nejčastěji pracují 40 hodin ____________.",opts:["ve 3 ½ dnech","ve 4 dnech","v 5 dnech","v rámci pružného harmonogramu"],ans:1},
+  {set:1,q:"Příběhy popisující minulé úspěchy organizace a hrdiny, jako jsou zakladatelé společnosti, jsou součástí toho, co se nazývá __________ kultura.",opts:["pozorovatelná","neoficiální","funkční","vnitřní"],ans:0},
+  {set:1,q:"Plánované a spontánní obřady a oslavy pracovních úspěchů ilustrují, jak používání __________ pomáhá budovat silnou firemní kulturu.",opts:["odměn","struktur","obřadů a rituálů","základních hodnot"],ans:2},
+  {set:1,q:"Organizace se silnou kulturou má s největší pravděpodobností __________.",opts:["těsnou, byrokratickou strukturu","uvolněnou, flexibilní podobu","malý počet zaměstnanců","jasně dané poslání"],ans:3},
+  {set:1,q:"Poctivost, společenská odpovědnost a služby zákazníkům jsou příklady __________, které se mohou stát základem kultury organizace.",opts:["obřadů a rituálů","hodnot","subsystémů","myšlenek"],ans:1},
+  {set:1,q:"Inovace výrobků vytvářejí nové zboží nebo služby pro zákazníky, zatímco inovace __________ vytvářejí nové způsoby, jak v organizaci věci dělat.",opts:["obsahu","procesu","kvality","úkolů"],ans:1},
+  {set:1,q:"Elektronická čtečka Kindle od Amazonu a iPad od Applu jsou příklady __________.",opts:["inovací obchodního modelu","společenských inovací","inovací výrobku","inovací procesu"],ans:2},
+  {set:1,q:"Sledování filmů pomocí předplacené služby (Netflix) a příjmy z inzerce z internetových vyhledávačů (Google) jsou příklady __________.",opts:["inovací obchodního modelu","společenských inovací","inovací výrobku","inovací procesu"],ans:0},
+  {set:1,q:"Zelená inovace je nejvíce spojena s konceptem __________.",opts:["pozorovatelné kultury","základní kultury","udržitelnosti","skunkworks"],ans:2},
+  {set:1,q:"Inovační proces není v organizaci opravdu úspěšný, dokud není nová myšlenka __________.",opts:["testována jako prototyp","prokázána jako finančně proveditelná","zavedena do praxe","objevena nebo vynalezena"],ans:2},
+  {set:1,q:"Základní úlohou skunkworks je __________.",opts:["přidat inovačnímu procesu další byrokratickou strukturu","poskytovat volný prostor, kde lidé společně pracují na dosažení inovací","zajistit, aby se každá inovace uskutečňovala podle předem stanovených plánů","poskytnout lidem volný čas v zaměstnání, aby byli kreativní"],ans:1},
+  {set:1,q:"__________ má za následek velkou změnu směru organizace, zatímco __________ provádí drobné úpravy současných způsobů, jak věci dělat.",opts:["Změna lámání rámce (frame breaking change); radikální","Změna ohybu rámce (frame bending change); přírůstková","Transformační změna; lámání rámce (frame breaking change)","Transformační změna; přírůstková"],ans:3},
+  {set:1,q:"Aby manažer, který používá strategii nátlaku, docílil plánované změny, se s největší pravděpodobností spoléhá na sílu __________.",opts:["odborné znalosti","odkazu","legitimity","informace"],ans:2},
+  {set:1,q:"Nejvíce participativní z plánovaných strategií změny je __________.",opts:["vyjednávání a dohoda","racionální přesvědčování","sdílená pravomoc","vzdělávání a komunikace"],ans:2},
+  {set:1,q:"Když se lídr změny pokusí vypořádat s odporem tím, že se snaží tajně ovlivnit ostatní, vypouští pouze selektivní informace a/nebo strukturuje události ve prospěch požadované změny, je to příklad __________.",opts:["racionálního přesvědčování","manipulace a kooptace","vyjednávání","usnadnění"],ans:1},
+  {set:1,q:"Řízení lidských zdrojů je proces ____________, rozvíjení a udržování vysoce kvalitní pracovní síly.",opts:["přilákání","kompenzace","posouzení","výběru"],ans:0},
+  {set:1,q:"____________ je kritérium, jehož ověření mohou organizace zákonně odůvodnit při hledání uchazečů o do běžného zaměstnání.",opts:["Fyzická zdatnost uchazeče","Pracovní kvalifikace","Reálný náhled pracovní pozice","Věk"],ans:1},
+  {set:1,q:"Přijímací pohovor, který u stejné osoby přinese v průběhu času rozdílné výsledky, postrádá ____________.",opts:["platnost","spolehlivost","realismus","behaviorální kotvy"],ans:1},
+  {set:1,q:"Přístup „Assessment centrum“ k výběru zaměstnanců se při hodnocení pracovních schopností kandidáta do značné míry opírá o ____________.",opts:["testy inteligence (IQ) a emoční inteligence (EQ)","simulace a zážitková cvičení","360 ° zpětnou vazbu","formální rozhovory s účastníky"],ans:1},
+  {set:1,q:"V právním kontextu řízení lidských zdrojů, na kterou z následujících otázek je s největší pravděpodobností pro tazatele bezpečné se uchazeče o zaměstnání zeptat během telefonického rozhovoru?",opts:["Jste těhotná nebo plánujete brzy založit rodinu?","Jaké máte dovednosti, které by vám pomohly tuto práci dělat opravdu dobře?","Budete moci pracovat nejméně deset let před odchodem do důchodu?","Získáváte finanční podporu od manžela / manželky nebo partnera, který je také výdělečně činný?"],ans:1},
+  {set:1,q:"Socializace nově příchozích probíhá během ____________ kroku personálního procesu.",opts:["zaškolovacího","náborového","výběrového","konkurzního"],ans:0},
+  {set:1,q:"Která fráze je nejvíce konzistentní s náborářem, který zájemci o zaměstnání předkládá realistický náhled na danou pozici?",opts:["\"V této práci nejsou žádné nevýhody.\"","\"Žádná organizace není tak dobrá jako tato.\"","\"Tady neexistují žádná negativa. \"","\"Dovolte mi, abych vám řekl, co se vám na práci nemusí líbit.\""],ans:3},
+  {set:1,q:"____________ účel hodnocení výkonu je řešen, když manažer popisuje možnosti školení, které by mohly zaměstnanci pomoci zlepšit budoucí výkonnost.",opts:["Rozvojový","Hodnotící","Rozhodovací","Právní"],ans:0},
+  {set:1,q:"Pokud vedoucí týmu musí vyhodnotit 10% členů týmu jako „nejlepších“, 80% jako „dobrých“ a 10% jako „nepřijatelných“, je to příklad ____________ k hodnocení výkonnosti.",opts:["názorného přístupu","přístupu kritického průměrování","přístupu ratingové stupnice zakotvené v chování","přístupu nucené distribuce"],ans:3},
+  {set:1,q:"Pokud vedoucí týmu musí vyhodnotit 10% členů týmu jako „nejlepších“, 80% jako „dobrých“ a 10% jako „nepřijatelných“, je to příklad ____________ k hodnocení výkonnosti.",opts:["názorného přístupu","přístupu kritického incidentu","přístupu ratingové stupnice zakotvené v chování","přístupu nucené distribuce"],ans:3},
+  {set:1,q:"Když se zástupci managementu a odborového svazu setkávají a vyjednávají podmínky nové pracovní smlouvy, tento proces se nazývá ____________.",opts:["bojkotování","kolektivní vyjednávání","stávkování","vyjednávání o mzdách"],ans:1},
+  {set:1,q:"Když manažer řekne: \"Protože jsem šéf, musíš udělat co řeknu\", o jakou mocenskou záležitost se jedná?",opts:["trestající","legitimní","morální","autoritářskou"],ans:1},
+  {set:1,q:"Osobní rysy, které jsou nyní pro manažerský úspěch považovány za důležité, zahrnují ____________.",opts:["sebevědomí","pohlaví","věk","osobnost"],ans:0},
+  {set:1,q:"Ve Fiedlerově kontingenčním modelu jsou vysoce příznivé i vysoce nepříznivé situace nejlépe řešeny ____________ motivovaným stylem vedení.",opts:["úkolem","vizí","etikou","vztahem"],ans:0},
+  {set:1,q:"Který teoretik vedení tvrdí, že styl vedení je silně zakotven v osobnosti, a proto je velmi těžké jej změnit?",opts:["Daniel Goleman","Peter Drucker","Fred Fiedler","Robert House"],ans:2},
+  {set:1,q:"Vize, charisma, integrita a symbolika jsou všechno atributy typicky spojené s ____________ .",opts:["vůdci orientovanými na lidi","demokratickými leadery","transformačními leadery","transakčními leadery"],ans:2},
+  {set:1,q:"Pokud jde o chování leaderů, někdo, kdo se zaměřuje na velmi dobrou práci při plánování pracovních úkolů, stanovování výkonnostních standardů a monitorování výsledků, by byl označen jako ____________.",opts:["zaměřený na úkoly","orientovaný na službu","zaměřený na dosažení úspěchu","transformační"],ans:0},
+  {set:1,q:"Na základě diskuse o genderu a vedení se ukázalo, že někteří vnímají, že ženy mají tendenci využívat ____________, což je styl, který se zdá být v souladu s vývojem na novém pracovišti.",opts:["interaktivní vedení","poziční moc","velení a kontrolu","transakční vedení"],ans:0},
+  {set:1,q:"V Houseově teorii cesty a cíle by styl vedení leadera, který pro ostatní stanoví náročné cíle, by označen jako____________.",opts:["autokratický","zaměřený na úspěch","transformační","direktivní"],ans:1},
+  {set:1,q:"Někdo, kdo má jasný smysl pro budoucnost a předává informace o krocích potřebných k tomu, aby se k ní dostal, je považován za ____________.",opts:["leadera zaměřeného na úkoly","leadera orientovaného na lidi","transakčního leadera","leadera – vizionáře"],ans:3},
+  {set:1,q:"Manažerská moc = ____________ × ____________ .",opts:["moc odměny; moc trestu","moc odměny; moc odborníka","legitimní moc; poziční moc","poziční moc; osobní moc"],ans:3},
+  {set:1,q:"Styl vedení vůdce, jehož činy indikují postoj „dělejte, jak chcete a neobtěžujte mě“, by byl označen jako ____________.",opts:["autokratický","\"country club\"","demokratický","\"laissez-faire\""],ans:3},
+  {set:1,q:"Kritická proměnná pro nepředvídané události v situačním modelu vedení Hersey a Blancharda je ____________.",opts:["zralost následovníka","LPC","struktura úkolu","emoční inteligence"],ans:0},
+  {set:1,q:"Mezi osobnostními rysy Big five, pojem ____________ označuje někoho, kdo má tendenci být zodpovědný, spolehlivý a při plnění úkolů pečlivý.",opts:["autoritářský","příjemný","svědomitý","citově stabilní"],ans:2},
+  {set:1,q:"Osoba s ____________ osobností, která se snaží ovlivnit druhé, aby dosáhla svých osobních cílů, preferuje jednat bez emocí a manipulativně.",opts:["extrovertní","citově založenou","sebeovládající","machiavellistickou"],ans:3},
+  {set:1,q:"Jak se očekává, že bude jednat osoba s autoritativní osobností?",opts:["Se silnou tendencí řídit se příkazy","Napadat autoritu ostatních","Pokoušet se snížit rozdíly v postavení","Vždy flexibilně v osobním chování"],ans:0},
+  {set:1,q:"Nová vedoucí týmu, která navrhuje pracovní místa převážně pro osoby ve svém pracovním týmu „protože bych raději pracovala novým způsobem než starým“, se dopouští percepční chyby známé jako ____________.",opts:["haló efekt","stereotypizace","řízení vytváření dojmů","projektování"],ans:3},
+  {set:1,q:"Pokud manažer dovolí, aby jedna charakteristika osoby - řekněme, příjemná osobnost - ovlivnila celkové hodnocení výkonu daného jednotlivce, manažer podléhá percepčnímu zkreslení známému jako ____________.",opts:["haló efekt","řízení vytváření dojmů","stereotypizace","projektování"],ans:0},
+  {set:1,q:"____________ je forma chyby přiřazení, která zahrnuje obviňování prostředí z problémů, které jsme sami způsobili.",opts:["Zkreslení sloužící sobě (self-serving bias)","Základní atribuční chyba (fundamental attribution error)","Projektování","Sebemonitorování (self-monitoring)"],ans:0},
+  {set:1,q:"____________ je forma atribuční chyby, která zahrnuje obviňování druhých z problémů, které sami možná nezpůsobili.",opts:["Zkreslení sloužící sobě (self-serving bias)","Základní atribuční chyba (fundamental attribution error)","Projektování","Sebemonitorování"],ans:1},
+  {set:1,q:"____________ složka postoje je to, co ukazuje na víru člověka v něco, zatímco ____________ složka označuje konkrétní pozitivní nebo negativní pocit o dané věci.",opts:["kognitivní; afektivní","emocionální; afektivní","kognitivní; atribuční","behaviorální; atribuční"],ans:0},
+  {set:1,q:"Termín pro nepříjemné pocity, které se objeví, když se změní něčí chování, a to není v souladu s dříve vyjádřeným postojem, je ____________.",opts:["odcizení","kognitivní disonance","pracovní nespokojenost","syndrom vyhoření"],ans:1},
+  {set:1,q:"Míra pracovní spokojenosti je z výzkumů potvrzena jako silný prediktor ____________.",opts:["pracovního výkonu","syndromu vyhoření","svědomitosti","absentérství"],ans:3},
+  {set:1,q:"____________ představuje spíše intenzivní, ale krátkodobý pocit o osobě nebo situaci, zatímco ____________ popisuje obecnější pozitivní nebo negativní stav mysli.",opts:["Stresor; nejednoznačnost rolí","Vnější těžiště kontroly; vnitřní těžiště kontroly","Zkreslení sloužící sobě; haló efekt","Emoce; nálada"],ans:3},
+  {set:1,q:"Které prohlášení o vztahu spokojenosti a pracovního výkonu je na základě výzkumu nejpřesnější?",opts:["Spokojený zaměstnanec bude i produktivní zaměstnanec.","Produktivní zaměstnanec bude spokojený zaměstnanec.","Produktivní zaměstnanec, dobře odměněný za výkon, bude i spokojený zaměstnanec.","Neexistuje žádný vztah mezi spokojeností a produktivitou v práci."],ans:2},
+  {set:1,q:"Maslowův vývojový princip je završen na úrovni potřeby ____________ .",opts:["růstu","seberealizace","dosažení","sebeúcty"],ans:1},
+  {set:1,q:"Nižší úrovně Maslowovy pyramidy odpovídají potřebám ____________ v teorii ERG.",opts:["růstu","příslušnosti","existence","dosažení"],ans:2},
+  {set:1,q:"Zaměstnanec s vysokou mírou ____________ moci se podle McClellandovy theorie snaží použít moc pro dobro organizace.",opts:["poziční","odborné","osobní","společenské"],ans:3},
+  {set:1,q:"Která z následujících možností je správná?",opts:["McClelland – ERG teorie","Skinner – teorie zesílení","Vroom – teorie spravedlnosti (ekvity)","Locke – teorie očekávání"],ans:1},
+  {set:1,q:"Když člen týmu projeví dle Maslowovy pyramidy silné potřeby ega, měl by vedoucí týmu najít způsoby, jak propojit práci této osoby ____________.",opts:["s odměnou vázanou na výkon týmu","s individuální chválou a uznáním","se sociální interakcí s ostatními členy týmu","se zpochybněním individuálních výkonnostních cílů"],ans:1},
+  {set:1,q:"Když má někdo vysoké pozitivní „očekávání“, v motivační teorii očekávání to znamená, že daná osoba ____________.",opts:["věří, že může dosáhnout očekáváné výkonosti","si vysoce cení odměn, které jsou nabízeny","vidí vztah mezi výkonem a odměnou","věří, že odměny jsou spravedlivé"],ans:0},
+  {set:1,q:"Zákon ____________ stanoví, že chování, po kterém následuje pozitivní důsledek, bude pravděpodobně opakováno, zatímco chování, po kterém následuje nežádoucí důsledek, se pravděpodobně opakovat nebude.",opts:["zesílení","nepředvídaných událostí","stanovení cílů","dopadů"],ans:3},
+  {set:1,q:"Předpokladem teorie zesílení je:",opts:["chování je navázáno na prostředí","motivace vychází z pozitivního očekávání","potřeby vyššího řádu stimulují tvrdou práci","odměny považované za neférové jsou demotivátory"],ans:0},
+  {set:1,q:"Tomáš a Markéta jsou vysoce motivovaní zaměstnanci. S vědomím toho mohu očekávat, že budou ____________.",opts:["tvrdě pracovat","vysoce výkonní","vysoce spokojení","vysoce nespokojení"],ans:0},
+  {set:1,q:"____________ se objevuje, když skupina lidí může dosáhnout více než její členové, kdyby pracovali jednotlivě.",opts:["Rozdělení rolí","Vzájemná shoda","Životaschopnost týmu","Synergie"],ans:3},
+  {set:1,q:"Jednou z doporučených strategií pro jednání se členem skupiny, který se poflakuje je ____________.",opts:["předefinovat úkoly, aby se příspěvky jednotlivců staly viditelnějšími.","požádat jiného člena týmu, aby ho povzbuzoval. Tak lze dosáhnout vyššího zapojení následkem peer effektu","dát mu extra odměnu s předpokladem, že se bude cítit vinen a zlepší svůj přístup.","nechat být. Čas se o něj dříve nebo později postará."],ans:0},
+  {set:1,q:"Základní pravidlo týmové dynamiky by mohlo být stanoveno tímto způsobem: Čím větší ____________ v týmu, tím větší shoda ohledně pravidel.",opts:["členská rozmanitost","soudržnost","jasnost úkolu","soutěživost mezi členy"],ans:1},
+  {set:1,q:"Členové týmu jsou v rámci týmového rozvoje více motivovaní a lépe schopni řešit konflikty během fáze ____________ .",opts:["formování","normování","optimálního výkonu","ukončení činnosti"],ans:2},
+  {set:1,q:"Tým provádějící velmi kreativní a nestrukturované úkoly s největší pravděpodobností uspěje pomocí ____________.",opts:["decentralizované komunikační sítě","rozhodnutí podle pravidla většiny","rozhodnutí podle pravidla menšiny","spíše úkolových než udržovacích činností"],ans:0},
+  {set:1,q:"Jedním ze způsobů, jak může manažer vytvořit pozitivní normy v rámci budování týmu, je __________.",opts:["jednat jako pozitivní vzor","zvětšit velikost skupiny","zavést groupthink (skupinové myšlení)","izolovat tým na dobu formování týmu"],ans:0},
+  {set:1,q:"Nejlepší způsob, jak se pokusit zvýšit soudržnost týmu, je ____________.",opts:["zahájit soutěž s jinými týmy","přidat více členů","snížit izolaci od jiných skupin","zvýšit rozmanitost členů"],ans:0},
+  {set:1,q:"____________ je rozhodnutí, ve kterém se všichni členové na začátku diskuse shodnou na dalším postupu.",opts:["konsensus","jednomyslné rozhodnutí","kompromis","synergické rozhodnutí"],ans:1},
+  {set:1,q:"____________ je rozhodnutí, ve kterém se všichni členové shodnou na dalším postupu a jsou s rozhodnutím spokojení (přesvědčeni například dobrou argumentací)",opts:["konsensus","jednomyslné rozhodnutí","kompromis","synergické rozhodnutí"],ans:3},
+  {set:1,q:"____________ je rozhodnutí, ve kterém se všichni členové shodnou na dalším postupu za účelem dosažení shody, i když nejsou spokojeni se samotným výsledkem.",opts:["konsensus","jednomyslné rozhodnutí","kompromis","synergické rozhodnutí"],ans:0},
+  {set:1,q:"Groupthink (skupinové myšlení) se nejčastěji vyskytuje v týmech, které jsou ____________.",opts:["velké","různorodé","vysoce výkonné","vysoce soudržné"],ans:3},
+  {set:1,q:"Když lidé v konfliktní situaci velmi spolupracují, ale nejsou příliš asertivní, je pravděpodobné, že budou používat který styl řízení konfliktů?",opts:["vyhýbání se","autoritativní","urovnávání neshod","spolupráce"],ans:2},
+  {set:1,q:"Interpersonální styl řízení konfliktů s největším potenciálem pro skutečné řešení konfliktů je ____________.",opts:["kompromis","soutěž","vyhýbání se","spolupráce"],ans:3},
+  {set:1,q:"Kdo je v komunikačním procesu zodpovědný za kódování zprávy?",opts:["odesílatel","příjemce","pozorovatel","poradce"],ans:0},
+  {set:1,q:"Záležitosti \"úcty\" a \"integrity\" jsou při komunikaci spojeny s ____________.",opts:["poznámkami","filtrováním","důvěryhodností","etnocentrismem"],ans:2},
+  {set:1,q:"Který z příkladů nejlépe vystihuje vedoucího, který používá spíše popisnou než hodnotící zpětnou vazbu?",opts:["Jste flákač.","Jste nezodpovědný zaměstnanec, který chodí opakovaně pozdě do práce.","Svým přístupem k pracovní době způsobujete týmu problémy.","Tento měsíc jste již třikrát přišel pozdě do práce."],ans:3},
+  {set:1,q:"Při interakci s rozzlobeným spolupracovníkem, který si stěžuje na pracovní problém, by se manažer zkušený v aktivním naslouchání pravděpodobně pokusil ____________.",opts:["navrhnout, aby se konverzace konala později, až se spolupracovník uklidní","poukázal na to, že konverzace by se měla lépe konat na jiném místě","vyjádřit nespokojenost v souladu se stížností spolupracovníka","přeformulovat stížnost spolupracovníka za účelem povzbudit ho, aby řekl více"],ans:3},
+  {set:1,q:"Pokud je zamýšlený význam odesílatele a interpretovaný význam příjemce stejný, komunikace je ____________.",opts:["účinná","přesvědčivá","pasivní","výkonná"],ans:0},
+  {set:1,q:"Jak může manažer vybudovat důvěryhodnost/kredibilitu pro přesvědčivou komunikaci?",opts:["Zajistí, aby odměny za splnění požadavků byly jasné.","Zajistí, aby pokuty za nedodržení požadavků byly jasné.","Ujistí se, že každý ví, kdo je šéf.","Zajistí navázání dobrých vztahů."],ans:3},
+  {set:1,q:"Jedním z pravidel pro konstruktivní zpětnou vazbu je zajistit, aby byla vždy ____________.",opts:["spíše obecná než konkrétní","nepřímá spíše než přímá","podávána v malých dávkách","předána v čase vhodném pro odesílatele"],ans:2},
+  {set:1,q:"Když pracovník obdrží e-mailem interní sdělení od šéfa s informacemi o změnách ve svém úkolu a skončí zmatený, protože tomu nerozumí, šéf při komunikaci provedl špatnou volbu ____________.",opts:["slov","kanálu","neverbální komunikace","filtrů"],ans:1},
+  {set:1,q:"Nejbezpečnější závěr o soukromí v elektronických komunikacích je, že ____________.",opts:["je zaručeno zákonem","může být chráněco systémovým opatřením pro chování zaměstnanců","neexistuje","může být zajištěno pokročilým šifrováním"],ans:2},
+  {set:1,q:"____________ je v rámci využití kanálů bohatší, než ____________.",opts:["interní zpráva; záznamník","dopis; video konference","okamžitá zpráva; e-mail","záznamník; telefonní rozhovor"],ans:3},
+  {set:1,q:"Manažer, který chápe vliv proxemiky v komunikaci, s největší pravděpodobností ____________.",opts:["se vyvaruje odesílání smíšených zpráv","uspořádá pracovní prostory pro podporu interakce","bude vybíravý/opatrný při volbě slov v psané zprávě (e-mail, sms, apod.)","bude v přímé komunikaci využívat široké palety gest"],ans:1},
+  {set:1,q:"Když osoba říká jednu věc, ale její řeč těla naznačuje něco docela jiného, odesílá ____________.",opts:["smíšenou zprávu","šum","zmatek","destruktivní zpětnou vazbu"],ans:0},
+  {set:1,q:"Pokud návštěvník cizí kultury dělá gesta běžně používaná doma i poté, co se dozví, že jsou pro místní obyvatele urážlivé, lze jej označit jako ____________.",opts:["pasivního posluchače","etnocentrika","spíše efektní než efektivní osobu","aktivního posluchače"],ans:1},
+  {set:1,q:"Které tvrzení je nejvíce shodné s argumenty, že pro organizace je různorodost (diverzita) přínosná?",opts:["Mít různorodou pracovní sílu je většinou zárodkem vysokého výkonu.","Je jednoduché zvládnout různorodost, protože je v týmu velmi ceněná.","Různorodá pracovní síla je dobrá pro kontakt s různorodými zákazníky.","Když je pracovní síla různorodá, společnost může vynaložit méně peněz na školení."],ans:2},
+  {set:1,q:"Názor, že starší pracovníci nejsou kreativní a upřednostňují rutinní, méně stresem zatíženou práci, jsou stereotypy, které mohou vytvořit špatné postoje mezi členy různých ____________ subkultur v organizaci.",opts:["genderových","generačních","funkčních","etnických"],ans:1},
+  {set:1,q:"Který ze tří přístupů leadershipu k rozmanitosti (diverzitě), identifikovaných Thomasem je zaměřen na najímání zaměstnanců z řad etnických a náboženských menšin?",opts:["rovné pracovní příležitosti","pozitivní diskriminace","oceňování rozmanitosti (diverzity)","management rozmanitosti (diverzity)"],ans:1},
+  {set:1,q:"____________ znamená, že organizace plně integruje členy menšinových i majoritních kultur.",opts:["Rovná pracovní příležitost","Pozitivní diskriminace","Symbolické vedení","Pluralismus"],ans:3},
+  {set:1,q:"Když se členové marketingového oddělení drží při sobě, sdílejí vtipy a dokonce i slangový jazyk, je pravděpodobné, že se vytváří ____________ subkultura.",opts:["pracovní","generační","gendrová","etnická"],ans:0},
+  {set:1,q:"Když někdo zažije kulturní šok na studijní cestě do zahraničí, první etapou bude pravděpodobně úzkost způsobená zmatkem v novém kulturním prostředí. Jaká je další fáze kulturního šoku?",opts:["Prožití pocitu sebevědomí z malých vítězství při setkávání s odlišnostmi.","Vyvolání přímého podráždění a zlosti ohledně způsobů jednání této nové kultury.","Touha se vzdát a okamžitě jet domů.","Přijímání reality a užívání si dobrých i špatných aspektů odlišností."],ans:1},
+  {set:1,q:"Co se týká proxemik jako tichého jazyka kultury, o co bychom se měli zajímat?",opts:["Jak lidé využívají mluvené slovo ke komunikaci.","Jak lidé používají neverbální komunikaci.","Jak lidé využívají čas ke komunikaci.","Jak lidé využívají prostor ke komunikaci."],ans:3},
+  {set:1,q:"Když se zahraniční návštěvník v Indii zúčastní večeře a kritizuje jako „primitivní“ místní zvyk stravování svými prsty, lze říci, že jedná ____________ způsobem.",opts:["kulturně inteligentním","polychronickým","monochronickým","etnocentrickým"],ans:3},
+  {set:1,q:"V malajské kultuře je běžné, že si lidé cení týmové práce a projevují velkou úctu autoritě. Hofstede by tuto kulturu popsal jako ____________.",opts:["vyhýbající se nejistotě a feministickou","univerzalistickou a partikularistickou","kolektivistická s mocenskými vzdálenostmi","dlouhodobě orientovanou a maskulinní"],ans:2},
+  {set:1,q:"Po které stránce národní kultury dosáhly nejvyššího hodnocení společně Spojené státy a Japonsko v rámci původního Hofstedova průzkumu?",opts:["mužskost, ženskost","dlouhodobé, krátkodobé","individualismus, maskulinita","vyhýbání se vysoké nejistotě, kolektivismus"],ans:2},
+  {set:1,q:"Pokud se někdo dopustí toho, co Hofstede nazývá „ekologickým klamem“, o co se pravděpodobně jedná?",opts:["O nezohlednění monochronického chování.","O předpoklad, že všichni členové kultury vyhovují obecně rozšířenému stereotypu.","Zdůrazňování proxemik v časové orientaci.","Zapomínání, že kulturní inteligenci se lze naučit."],ans:1},
+  {set:1,q:"Kromě získávání nových trhů se podniky snaží směřovat do zahraničí, aby získaly ____________.",opts:["politické riziko","protectionismus (ochranářství)","nižší náklady na pracovní sílu","doložku nejvyšších výhod"],ans:2},
+  {set:1,q:"Když zahraniční investice vytvoří nová pracovní místa, která jsou obsazena místními tuzemskými pracovníky, někteří nazývají výsledek ____________, na rozdíl od kontroverznějšího pojmu outsourcing.",opts:["globalizace","insourcing","joint venture","licencování"],ans:1},
+  // ====== TEST 2 ======
+  {set:2,q:"Pokud se firma v Hongkongu dohodne se společností Walt Disney na používání loga Disney a legální výrobě šperků ve tvaru kreslených postaviček Disney, Disney se zapojuje do mezinárodního obchodu známého jako ____________.",opts:["export","licencování","společné podnikání","franšízing"],ans:1},
+  {set:2,q:"Jeden z hlavních rozdílů mezi mezinárodním podnikem a nadnárodní společností spočívá v tom, že nadnárodní společnost se snaží o provoz ____________.",opts:["bez silné národní identity","alespoň v šesti zahraničních zemích","pouze s domácími manažery ve vedení","bez korupce"],ans:0},
+  {set:2,q:"Světová obchodní organizace nebo WTO by se s největší pravděpodobností zapojila do sporů mezi zeměmi ohledně ____________.",opts:["směnných kurzů","etnocentrismu","znárodnění nebo vyvlastnění","tarifů a protekcionismu"],ans:3},
+  {set:2,q:"Výrobce atletické obuvi New Balance zjistil, že přesné kopie návrhů běžeckých bot se v Číně prodávají pod názvem „New Barlun.“ Toto je příklad problému ____________ v mezinárodním obchodě.",opts:["doložky nejvyšších výhod (MFN)","globální strategické aliance","společného podniku (joint venture)","práv duševního vlastnictví"],ans:3},
+  {set:2,q:"Pokud se k moci dostane nová vláda a zabaví veškerá zahraniční aktiva v zemi bez jakýchkoliv plateb majitelům, ztráta pro zahraniční firmy se považuje za ____________ riziko mezinárodního obchodu.",opts:["franšízní","politické","sociální","ekonomické"],ans:1},
+  {set:2,q:"Kdo nejvíce získá, když dolar oslabuje vůči cizí měně, jako je například brazilský Real?",opts:["američtí spotřebitelé brazilských produktů.","brazilské firmy prodávající produkty v Americe.","americké firmy prodávající produkty v Brazílii.","brazilští spotřebitelé evropských produktů"],ans:2},
+  {set:2,q:"Který z následujících způsobů je vědci považován za univerzální inhibitor úspěchu při vedení napříč kulturami?",opts:["Být pozitivní.","Jednat autokraticky.","Být dobrým plánovačem.","Jednat důvěryhodně."],ans:1},
+  {set:2,q:"Která země se často nazývá „továrna světa“?",opts:["Čína","Německo","Brazílie","Spojené státy americké"],ans:0},
+  {set:2,q:"Když podnik vyplní skulinu v trhu rychleji než konkurence, je to ___________",opts:["intrapodnikání","počáteční veřejná nabídka","plánování nástupnictví","výhoda prvního tahu"],ans:3},
+  {set:2,q:"Majitel malé firmy, který chce po odchodu do důchodu nebo smrti přenést podnikání na jiné rodinné příslušníky, by měl připravit plán ____________.",opts:["odchodu do důchodu","nástupnictví","partnerství","dědictví"],ans:1},
+  {set:2,q:"Častým důvodem, proč nové malé podniky často selhávají je, že ____________.",opts:["majiteli chybí zkušenosti a obchodní dovednosti","vládní regulace je příliš velká","majitel přísně kontroluje peníze a finance","podnik roste příliš pomalu"],ans:0},
+  {set:2,q:"Při ____________ si majitel podniku bere peníze jako půjčku, která musí být splacena.",opts:["dluhovém financování","financování vlastním kapitálem","partnerském financování","omezeném financování"],ans:0},
+  {set:2,q:"Prvním prvkem dobrého obchodního plánu je ____________.",opts:["průmyslová analýza","marketingová strategie","shrnutí hlavních částí v krátkých bodech","soubor výkonnostních milníků"],ans:2},
+  {set:2,q:"Pro shrnutí hlavních částí obchodního plánu může jako vhodný nástroj posloužit ________",opts:["Ganttův diagram","RACI matice (RACI matrix)","Lean Canvas","soubor výkonnostních milníků"],ans:2},
+  {set:2,q:"____________ převezmou vlastnické podíly v novém podniku výměnou za počáteční fondy.",opts:["Podnikatelské inkubátory","Andělští investoři (Angel investors)","Syndikáty","Intrapodnikatelé"],ans:1},
+  {set:2,q:"Petr věří tomu, že lidé jsou obecně líní, nemají žádné ambice a musí být do práce nuceni. Věří v ________.",opts:["Teorii Y","Teorii X","Hygienické motivátory","V motivaci podle Taylora"],ans:1},
+  {set:2,q:"Plýtvání nebo zbytečnost (v) procesu se nazývá",opts:["Muda","Mura","Muri","Kaizen"],ans:0},
+  {set:2,q:"Nevyváženost, nepravidelnost v procesu se nazývá",opts:["Muda","Mura","Muri","Kaizen"],ans:1},
+  {set:2,q:"Přetěžování, nepřiměřenost v procesu se nazývá",opts:["Muda","Mura","Muri","Kaizen"],ans:2},
+  {set:2,q:"Neustálé zlepšování se nazývá",opts:["Muda","Mura","Muri","Kaizen"],ans:3},
+  {set:2,q:"Uříznutá sim karta, aby jí nebylo možné vložit jinak. Tento přístup lze popsat jako _________ řešení.",opts:["Muda","Poka-yoke","Muri","Kaizen"],ans:1},
+  {set:2,q:"Vady a opravy lze nazvat",opts:["Muda","Mura","Muri","Kaizen"],ans:0},
+  {set:2,q:"Nadprodukci lze nazvat",opts:["Muda","Mura","Muri","Kaizen"],ans:0},
+  {set:2,q:"Výkyvy zásob lze nazvat",opts:["Muda","Mura","Muri","Kaizen"],ans:1},
+  {set:2,q:"Hluk na pracovišti lze nazvat",opts:["Muda","Mura","Muri","Kaizen"],ans:0},
+];
+
+const LETTERS = ['a','b','c','d'];
+const SAVE_KEY = '3ma114_quiz_state';
+let questions = [];
+let currentIdx = 0;
+let answered = {};
+let skipped = new Set();
+let filter = 'all';
+let orderMode = 'shuffle'; // 'shuffle' | 'sequential'
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function saveState() {
+  try {
+    const state = {
+      filter,
+      orderMode,
+      currentIdx,
+      answered,
+      skipped: [...skipped],
+      questionIndices: questions.map(q => RAW.indexOf(q)),
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch(e) {}
+}
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch(e) { return null; }
+}
+
+function clearSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+}
+
+function resumeSession() {
+  const saved = loadSavedState();
+  if (!saved) { initQuiz(); return; }
+  document.getElementById('resume-banner').style.display = 'none';
+
+  filter = saved.filter || 'all';
+  orderMode = saved.orderMode || 'shuffle';
+  document.querySelectorAll('.filter-btn:not(.order-btn)').forEach(b => b.classList.toggle('active', b.dataset.set === filter));
+  document.querySelectorAll('.order-btn').forEach(b => b.classList.toggle('active', b.dataset.order === orderMode));
+
+  questions = (saved.questionIndices || []).map(i => RAW[i]).filter(Boolean);
+  answered = saved.answered || {};
+  skipped = new Set(saved.skipped || []);
+  currentIdx = saved.currentIdx || 0;
+
+  if (questions.length === 0) { initQuiz(); return; }
+
+  document.getElementById('score-screen').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('order-info').textContent = orderMode === 'shuffle'
+    ? '🔀 Otázky jsou zamíchány náhodně'
+    : '🔢 Otázky jsou v původním pořadí';
+  renderQuestion();
+}
+
+function clearAndStart() {
+  clearSave();
+  document.getElementById('resume-banner').style.display = 'none';
+  initQuiz();
+}
+
+function confirmReset() {
+  if (confirm('Opravdu chceš restartovat test? Tvůj postup bude smazán.')) {
+    clearSave();
+    initQuiz();
+  }
+}
+
+function setOrder(mode) {
+  orderMode = mode;
+  document.querySelectorAll('.order-btn').forEach(b => b.classList.toggle('active', b.dataset.order === mode));
+  clearSave();
+  initQuiz();
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('.filter-btn:not(.order-btn)').forEach(b => b.classList.toggle('active', b.dataset.set === f));
+  clearSave();
+  initQuiz();
+}
+
+function initQuiz(onlyWrong = false) {
+  let pool = filter === 'all' ? RAW : RAW.filter(q => q.set == filter);
+  if (onlyWrong) {
+    const wrongKeys = Object.keys(answered).filter(k => !answered[k].correct).map(Number);
+    pool = wrongKeys.map(k => questions[k]);
+  }
+  questions = orderMode === 'shuffle' ? shuffle([...pool]) : [...pool];
+  answered = {};
+  skipped = new Set();
+  currentIdx = 0;
+  document.getElementById('score-screen').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('order-info').textContent = orderMode === 'shuffle'
+    ? '🔀 Otázky jsou zamíchány náhodně'
+    : '🔢 Otázky jsou v původním pořadí';
+  saveState();
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIdx];
+  if (!q) return;
+
+  const total = questions.length;
+  const answeredCount = Object.keys(answered).length;
+  const correctCount = Object.values(answered).filter(a => a.correct).length;
+
+  document.getElementById('q-counter').textContent = `Otázka ${currentIdx + 1} / ${total}`;
+  document.getElementById('score-running').textContent = `Skóre: ${correctCount} / ${answeredCount}`;
+  document.getElementById('prog-fill').style.width = `${((currentIdx) / total) * 100}%`;
+  document.getElementById('q-set-label').textContent = `Test ${q.set}`;
+  document.getElementById('q-num-label').textContent = `č. ${RAW.indexOf(q) + 1}`;
+  document.getElementById('q-text').textContent = q.q;
+
+  const optDiv = document.getElementById('options');
+  optDiv.innerHTML = '';
+
+  const state = answered[currentIdx];
+
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.disabled = !!state;
+
+    let cls = '';
+    if (state) {
+      if (i === q.ans) cls = state.chosen === i ? 'correct' : 'show-correct';
+      if (i === state.chosen && state.chosen !== q.ans) cls = 'wrong';
+    }
+    if (cls) btn.classList.add(cls);
+
+    btn.innerHTML = `<span class="letter">${LETTERS[i]}</span><span>${opt}</span>`;
+    if (!state) btn.onclick = () => selectAnswer(i);
+    optDiv.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  if (state) {
+    fb.className = 'feedback ' + (state.correct ? 'correct' : 'wrong');
+    fb.textContent = state.correct ? '✓ Správně!' : `✗ Špatně. Správná odpověď: ${LETTERS[q.ans]}) ${q.opts[q.ans]}`;
+  }
+
+  document.getElementById('btn-prev').disabled = currentIdx === 0;
+  document.getElementById('btn-next').textContent = currentIdx === questions.length - 1 ? 'Výsledky →' : 'Další →';
+}
+
+function selectAnswer(chosen) {
+  const q = questions[currentIdx];
+  const correct = chosen === q.ans;
+  answered[currentIdx] = { chosen, correct };
+  skipped.delete(currentIdx);
+  saveState();
+  renderQuestion();
+}
+
+function skip() {
+  skipped.add(currentIdx);
+  saveState();
+  goTo(currentIdx + 1);
+}
+
+function nextQ() {
+  if (currentIdx === questions.length - 1) {
+    clearSave();
+    showScore();
+  } else {
+    goTo(currentIdx + 1);
+  }
+}
+
+function goTo(idx) {
+  if (idx < 0 || idx >= questions.length) return;
+  currentIdx = idx;
+  saveState();
+  renderQuestion();
+}
+
+function showScore() {
+  const total = questions.length;
+  const correct = Object.values(answered).filter(a => a.correct).length;
+  const wrong = Object.values(answered).filter(a => !a.correct).length;
+  const skippedCount = total - Object.keys(answered).length;
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById('quiz-area').style.display = 'none';
+  const ss = document.getElementById('score-screen');
+  ss.style.display = 'block';
+
+  document.getElementById('s-pct').textContent = pct + '%';
+  document.getElementById('s-correct').textContent = correct;
+  document.getElementById('s-wrong').textContent = wrong;
+  document.getElementById('s-skip').textContent = skippedCount;
+
+  let title = 'Výsledek testu';
+  let msg = '';
+  if (pct >= 90) { title = 'Výborně! 🎉'; msg = 'Perfektní výsledek – jsi připraven/a na zkoušku!'; }
+  else if (pct >= 75) { title = 'Velmi dobře!'; msg = 'Dobrý výsledek. Zopakuj si slabší oblasti.'; }
+  else if (pct >= 60) { title = 'Dobře'; msg = 'Základ tam je, ale stojí za to si zopakovat více otázek.'; }
+  else { title = 'Je třeba více studia'; msg = 'Nevzdávej to – zkus test znovu!'; }
+
+  document.getElementById('s-title').textContent = title;
+  document.getElementById('s-msg').textContent = `${msg} (${correct} ze ${total} správně)`;
+}
+
+function restart(onlyWrong) {
+  clearSave();
+  initQuiz(onlyWrong);
+}
+
+// Init — check for saved session
+const saved = loadSavedState();
+if (saved && saved.questionIndices && saved.questionIndices.length > 0 && saved.currentIdx > 0) {
+  const banner = document.getElementById('resume-banner');
+  banner.style.display = 'flex';
+} else {
+  clearSave();
+  initQuiz();
+}
+</script>
+</body>
+</html>
